@@ -59,13 +59,12 @@ const template = String.raw`
       <button type="button" class="key add" onClick="{{ writeOpen }}">Write an entry</button>
     </div>
   </header>
-  <datalist id="books"><sc-for list="{{ all }}" as="o"><option value="{{ o }}"></option></sc-for></datalist>
 
   <div class="gap" style="height:{{ startH }}">
     <div ref="{{ startRef }}" class="in" style="padding:30px 4px 10px; opacity:{{ startO }}; visibility:{{ startV }}">
       <form onSubmit="{{ startSave }}" style="display:flex; flex-wrap:wrap; gap:18px 34px; align-items:flex-end">
-        <label style="flex:3 1 280px; font-style:italic">Which book<input class="ln" list="books" value="{{ sb }}" onChange="{{ onSb }}" placeholder="Title or author" style="font-size:28px"></label>
-        <label style="flex:1 1 150px; font-style:italic">Begun on<input class="ln" type="date" value="{{ sd }}" onChange="{{ onSd }}"></label>
+        <book-field label="Which book" value="{{ sb }}" onPick="{{ onSb }}" without="{{ sNow }}" fresh="{{ startV }}"></book-field>
+        <label style="flex:0 1 170px; font-style:italic">Begun on<input class="ln" type="date" value="{{ sd }}" onChange="{{ onSd }}"></label>
         <div style="display:flex; gap:24px"><button type="submit" class="tx">Lay it on the pile</button><button type="button" class="tx" onClick="{{ startOpen }}">Cancel</button></div>
         <p role="status" style="flex:1 1 100%; margin:0; font-style:italic">{{ sErr }}</p>
       </form>
@@ -120,10 +119,9 @@ const template = String.raw`
             <div style="flex:none; width:{{ margin }}"><label style="font-style:italic">Date<input class="ln" type="date" value="{{ f.date }}" onChange="{{ f.onDate }}" style="width:148px"></label></div>
             <div style="flex:1 1 300px; min-width:0; max-width:720px">
               <div style="display:flex; flex-wrap:wrap; gap:14px 28px">
-                <label style="flex:3 1 240px; font-style:italic">Book<input class="ln" list="books" value="{{ f.book }}" onChange="{{ f.onBook }}" placeholder="Title or author" style="font-size:24px"></label>
+                <book-field label="Book" value="{{ f.book }}" onPick="{{ f.onBook }}" first="{{ f.open }}" firstSay="On the pile" fresh="{{ formV }}"></book-field>
                 <label style="flex:1 1 110px; font-style:italic">Pages<input class="ln" value="{{ f.pages }}" onChange="{{ f.onPages }}" placeholder="34–78" style="font-size:24px"></label>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:0 24px"><sc-for list="{{ f.open }}" as="o"><button type="button" class="tx" onClick="{{ o.pick }}">{{ o.t }}</button></sc-for></div>
               <textarea value="{{ f.text }}" onChange="{{ f.onText }}" aria-label="Notes" placeholder="What you read, what struck you, what it connects to." style="margin-top:20px; min-height:150px; font-size:21px; line-height:1.46"></textarea>
               <sc-for list="{{ f.quotes }}" as="x">
                 <div style="margin-top:20px; padding-top:20px; border-top:1px solid #bdb6aa">
@@ -179,15 +177,13 @@ const NUM=['no','one','two','three','four','five','six','seven','eight','nine','
 const list=(s)=>String(s).split(',').map((x)=>x.trim()).filter(Boolean);
 // Every book of the library can be read: the shelves by their number, Alexandria as "a" and its number.
 const bookOf=(id)=>typeof id==='string'?{t:A[+id.slice(1)][1],a:A[+id.slice(1)][0],s:A[+id.slice(1)][1],c:ALEX,dark:1,h:hash(A[+id.slice(1)][1])}:(()=>{const b=B[id],h=hash(b[2].replace(/,?\s+vol\.?\s*[IVX]+\s*$/i,'')+b[1]);return {t:b[2],a:b[1],s:SHORT[id],c:tone(b,h),h};})();
-const IDS=B.map((b,i)=>i).concat(A.map((a,i)=>'a'+i)),LINE=new Map(IDS.map((i)=>{const b=bookOf(i);return [b.t+', '+b.a,i];}));
-const seek=(v)=>{v=v.trim();if(!v)return null;if(LINE.has(v))return LINE.get(v);const k=v.toLowerCase(),hit=[...LINE.keys()].filter((x)=>x.toLowerCase().includes(k));return hit.length===1||hit.length&&hit[0].toLowerCase().startsWith(k)?LINE.get(hit[0]):null;};
 const line=(id)=>{const b=bookOf(id);return b.t+', '+b.a;};
 const HERE=Lib.journalData();
-const BLANK=()=>({id:null,date:today(),book:'',pages:'',text:'',tags:'',quotes:[],err:'',sure:false});
+const BLANK=()=>({id:null,date:today(),book:null,pages:'',text:'',tags:'',quotes:[],err:'',sure:false});
 const toShelf=(i)=>({href:'#/shelves?book='+i,go:()=>{try{sessionStorage.setItem('library-go','book='+i);}catch(e){}}});
 class Component extends Page {
   constructor(p){super(p);
-    this.state={W:1184,R:HERE.R,E:HERE.E,sample:false,open:null,only:null,last:{},turn:0,q:'',H:{},starting:false,sb:'',sd:today(),sErr:'',writing:false,f:BLANK(),fresh:null,pageTurn:0};
+    this.state={W:1184,R:HERE.R,E:HERE.E,sample:false,open:null,only:null,last:{},turn:0,q:'',H:{},starting:false,sb:null,sd:today(),sErr:'',writing:false,f:BLANK(),fresh:null,pageTurn:0};
     this.rowEl={};this.innerEl={};this.refs_={};
     this.ro=new ResizeObserver((es)=>{const H={};let W=0;es.forEach((e)=>{const k=e.target.__k;if(k==='wall')W=Math.floor(e.target.clientWidth);else H[k]=e.target.offsetHeight;});this.setState((s)=>({H:{...s.H,...H},W:W||s.W}));});
     if(document.fonts)Promise.all(["400 40px 'EB Garamond'","italic 400 22px 'EB Garamond'"].map((f)=>document.fonts.load(f))).then(()=>{widths={};this.setState({});}).catch(()=>{});
@@ -205,14 +201,14 @@ class Component extends Page {
     if(el)this.glide(el,(y0)=>Math.max(14,Math.min(y0,innerHeight-el.offsetHeight-300)));
   }
   write(e){
-    const f=e&&e.id?{id:e.id,date:e.date,book:line(e.b),pages:e.pages,text:e.text,tags:e.tags.join(', '),quotes:e.quotes.map((x)=>({...x,themes:x.themes.join(', ')})),err:'',sure:false}:{...BLANK(),book:e&&e.b!==undefined?line(e.b):''};
+    const f=e&&e.id?{id:e.id,date:e.date,book:e.b,pages:e.pages,text:e.text,tags:e.tags.join(', '),quotes:e.quotes.map((x)=>({...x,themes:x.themes.join(', ')})),err:'',sure:false}:{...BLANK(),book:e&&e.b!==undefined?e.b:null};
     this.setState({writing:true,f,starting:false});this.glide(this.pageEl,(y0)=>Math.max(24,Math.min(y0,innerHeight*.18)));
   }
   begin(R,b,from){return R.some((r)=>r.b===b&&r.st==='now')?R:R.concat({id:Lib.uid('reading'),b,from,to:'',st:'now'});}
   move(r,st){this.setState((s)=>({R:s.R.map((x)=>x.id===r.id?{...x,st,to:st==='now'?'':today()}:x),open:null,only:null,fresh:r.b,pageTurn:s.pageTurn+1}));}
   save(){
-    const s=this.state,f=s.f,b=seek(f.book),qs=f.quotes.filter((x)=>x.quote.trim()),err=(m)=>this.setState({f:{...f,err:m}});
-    if(b===null)return err('Choose a book from the library.');if(!f.text.trim()&&!qs.length)return err('Write a note or add a quote.');
+    const s=this.state,f=s.f,b=f.book,qs=f.quotes.filter((x)=>x.quote.trim()),err=(m)=>this.setState({f:{...f,err:m}});
+    if(b===null)return err('Choose the book from the list.');if(!f.text.trim()&&!qs.length)return err('Write a note or add a quote.');
     const e={id:f.id||Lib.uid('entry'),b,date:f.date||today(),pages:f.pages.trim(),text:f.text.trim(),tags:list(f.tags),quotes:qs.map((x)=>({id:x.id,quote:x.quote.trim(),page:x.page.trim(),note:x.note.trim(),themes:list(x.themes)}))};
     // Writing about a book that is not open lays it on the pile, unless it was being read on that day.
     const known=s.R.some((r)=>r.b===b&&(r.st==='now'||r.from<=e.date&&r.to>=e.date));
@@ -258,15 +254,15 @@ class Component extends Page {
         qs:e.quotes.map((x)=>({t:/^[“„]/.test(x.quote)?x.quote:'“'+x.quote+'”',m:[x.page?'Page '+x.page:'',x.note].filter(Boolean).join('. ')})),tags:[...new Set(e.tags.concat(...e.quotes.map((x)=>x.themes)))].map((t)=>({name:t,pick:()=>this.setState((o)=>({q:t,open:null,only:null,pageTurn:o.pageTurn+1}))})),edit:()=>this.write(e)});});
     const F=s.f,set=(key)=>(ev)=>{const v=ev.target.value;this.setState((o)=>({f:{...o.f,[key]:v,err:''}}));},setQ=(i,key)=>(ev)=>{const v=ev.target.value;this.setState((o)=>({f:{...o.f,err:'',quotes:o.f.quotes.map((x,j)=>j===i?{...x,[key]:v}:x)}}));};
     const only=s.only!==null?bookOf(s.only):null,filt=only||q;
-    return {keys:this.keys,wall:this.wall,page:this.page,q:s.q,onQ:(e)=>this.setState({q:e.target.value,open:null,only:null}),all:s.starting||s.writing?[...LINE.keys()]:[],
-      starting:s.starting,startOpen:()=>this.setState((o)=>({starting:!o.starting,sb:'',sErr:'',sd:today()})),startRef:this.watch('start'),startH:s.starting?(s.H.start||0)+'px':'0px',startO:s.starting?1:0,startV:s.starting?'visible':'hidden',
-      sb:s.sb,sd:s.sd,sErr:s.sErr,onSb:(e)=>this.setState({sb:e.target.value,sErr:''}),onSd:(e)=>this.setState({sd:e.target.value}),
-      startSave:(e)=>{e.preventDefault();const b=seek(s.sb);if(b===null)return this.setState({sErr:'Choose a book from the library.'});if(now.some((r)=>r.b===b))return this.setState({sErr:'That one is already on the pile.'});this.setState((o)=>({R:this.begin(o.R,b,o.sd||today()),starting:false,fresh:b,open:null,only:null}));},
+    return {keys:this.keys,wall:this.wall,page:this.page,q:s.q,onQ:(e)=>this.setState({q:e.target.value,open:null,only:null}),
+      starting:s.starting,startOpen:()=>this.setState((o)=>({starting:!o.starting,sb:null,sErr:'',sd:today()})),startRef:this.watch('start'),startH:s.starting?(s.H.start||0)+'px':'0px',startO:s.starting?1:0,startV:s.starting?'visible':'hidden',
+      sb:s.sb,sd:s.sd,sErr:s.sErr,sNow:now.map((r)=>r.b),onSb:(sb)=>this.setState({sb,sErr:''}),onSd:(e)=>this.setState({sd:e.target.value}),
+      startSave:(e)=>{e.preventDefault();const b=s.sb;if(b===null)return this.setState({sErr:'Choose the book from the list.'});if(now.some((r)=>r.b===b))return this.setState({sErr:'That one is already on the pile.'});this.setState((o)=>({R:this.begin(o.R,b,o.sd||today()),starting:false,fresh:b,open:null,only:null}));},
       rows:plan.map(([key,make],n)=>{const on=holds(key),id=on?s.open:s.last[key],has=id!==undefined&&id!==null;return {ref:this.watch(key,true),inner:this.watch(key),top:n?'40px':'34px',bays:make(key),gap:on?(s.H[key]||0)+'px':'0px',o:on?1:0,v:on?'visible':'hidden',has,s:has?this.about(id):{link:{}},a1:'r'+nm+' .7s'+ease+'.08s backwards',a2:'r'+nm+' .7s'+ease+'.17s backwards'};}),
       sheetPad:narrow?'34px 22px 10px':'56px 72px 24px',margin:narrow?'100%':'190px',writeOpen:()=>this.write(s.only!==null?{b:s.only}:null),
       formRef:this.watch('form'),formH:s.writing?(s.H.form||0)+36+'px':'0px',formO:s.writing?1:0,formV:s.writing?'visible':'hidden',
-      f:{...F,onDate:set('date'),onBook:set('book'),onPages:set('pages'),onText:set('text'),onTags:set('tags'),editing:!!F.id,delWord:F.sure?'Delete it for good':'Delete',
-        open:F.book?[]:now.map((r)=>({t:bookOf(r.b).s,pick:()=>this.setState((o)=>({f:{...o.f,book:line(r.b),err:''}}))})),
+      f:{...F,onDate:set('date'),onBook:(book)=>this.setState((o)=>({f:{...o.f,book,err:''}})),onPages:set('pages'),onText:set('text'),onTags:set('tags'),editing:!!F.id,delWord:F.sure?'Delete it for good':'Delete',
+        open:s.writing?now.map((r)=>r.b):[],
         quotes:F.quotes.map((x,i)=>({...x,onQuote:setQ(i,'quote'),onPage:setQ(i,'page'),onNote:setQ(i,'note'),onThemes:setQ(i,'themes'),drop:()=>this.setState((o)=>({f:{...o.f,quotes:o.f.quotes.filter((y,j)=>j!==i)}}))})),
         addQuote:()=>this.setState((o)=>({f:{...o.f,quotes:o.f.quotes.concat({quote:'',page:'',note:'',themes:''})}})),cancel:()=>this.setState({writing:false}),del:()=>F.sure?this.setState((o)=>({E:o.E.filter((x)=>x.id!==F.id),writing:false,pageTurn:o.pageTurn+1})):this.setState({f:{...F,sure:true}})},
       save:(e)=>{e.preventDefault();this.save();},

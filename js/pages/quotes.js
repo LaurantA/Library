@@ -72,7 +72,6 @@ const template = String.raw`
     </div></div></sc-for>
     <div class="sub"><button type="button" class="tx" onClick="{{ tp.flip }}">Edit themes</button></div>
   </div></div></div>
-  <datalist id="books"><sc-for list="{{ all }}" as="o"><option value="{{ o }}"></option></sc-for></datalist>
 
   <div class="gap" style="height:{{ tp.h }}"><div ref="{{ tp.ref }}" class="in" style="opacity:{{ tp.o }}; visibility:{{ tp.v }}; padding:24px 4px 6px">
     <form onSubmit="{{ tp.add }}" style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:0 24px; margin-bottom:18px"><label style="flex:0 1 320px; font-style:italic">A new theme<input class="ln" value="{{ tp.nw }}" onChange="{{ tp.onNw }}"></label><button type="submit" class="tx">Add</button><button type="button" class="tx" onClick="{{ tp.flip }}">Done</button></form>
@@ -86,7 +85,7 @@ const template = String.raw`
           <form onSubmit="{{ save }}" style="padding-bottom:20px">
             <textarea value="{{ f.t }}" onChange="{{ f.onT }}" aria-label="The passage" placeholder="The passage, word for word" style="min-height:130px; font-size:34px; line-height:1.32"></textarea>
             <div style="display:flex; flex-wrap:wrap; gap:16px 34px; margin-top:22px">
-              <label style="flex:3 1 260px; font-style:italic">Book<input class="ln" list="books" value="{{ f.b }}" onChange="{{ f.onB }}" placeholder="Title or author"></label>
+              <book-field label="Book" value="{{ f.b }}" onPick="{{ f.onB }}" first="{{ f.lately }}" firstSay="Lately quoted" fresh="{{ formV }}"></book-field>
               <label style="flex:1 1 80px; font-style:italic">Page<input class="ln" value="{{ f.p }}" onChange="{{ f.onP }}"></label>
               <label style="flex:2 1 190px; font-style:italic">Note<input class="ln" value="{{ f.n }}" onChange="{{ f.onN }}"></label>
               <label style="flex:2 1 190px; font-style:italic">Themes<input class="ln" value="{{ f.th }}" onChange="{{ f.onTh }}" placeholder="Touch or write"></label>
@@ -132,12 +131,11 @@ const template = String.raw`
 const make = () => {
 const QS=Lib.quoteData(),TODAY=Math.floor(Date.now()/864e5);
 const NUM=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'],num=(n,w)=>(NUM[n]||n)+' '+w+(n===1?'':'s');
-const list=(s)=>String(s).split(',').map((x)=>x.trim()).filter(Boolean),line=(i)=>{const b=bookAt(i);return b[2]+', '+b[1];},IDS=B.map((b,i)=>i).concat(A.map((a,i)=>'a'+i)),LINES=IDS.map(line);
-const seek=(v)=>{v=v.trim();if(!v)return -1;const e=LINES.indexOf(v);if(e>=0)return IDS[e];const h=LINES.map((l,i)=>i).filter((i)=>LINES[i].toLowerCase().includes(v.toLowerCase()));return h.length===1||h.length&&LINES[h[0]].toLowerCase().startsWith(v.toLowerCase())?IDS[h[0]]:-1;};
+const list=(s)=>String(s).split(',').map((x)=>x.trim()).filter(Boolean),line=(i)=>{const b=bookAt(i);return b[2]+', '+b[1];};
 const LG={DE:'de',FR:'fr',SQ:'sq',LA:'la'};
 // Quotation marks follow the language of the book.
 const marked=(q)=>{const l=bookAt(q.b)[6],t=q.t.replace(/^[“„«"]+(?=[^“„«"]*$)|["]+$/g,'');return /^[“„«]/.test(t)?t:l==='DE'||l==='SQ'?'„'+t+'“':l==='FR'?'« '+t+' »':'“'+t+'”';};
-const BLANK=()=>({id:null,t:'',b:'',p:'',n:'',th:'',err:'',sure:false});
+const BLANK=()=>({id:null,t:'',b:null,p:'',n:'',th:'',err:'',sure:false});
 const toShelf=(i)=>({href:'#/shelves?book='+i,go:()=>{try{sessionStorage.setItem('library-go','book='+i);}catch(e){}}});
 // The choices of a page lie printed beneath the rail; the page parts to show them.
 const choices=(c,rows)=>{const s=c.state;return {rows:s.say||s.sayL?rows:[],on:!!s.say,ref:c.sayRef,h:s.say?(s.H.say||0)+'px':'0px',o:s.say?1:0,v:s.say?'visible':'hidden',flip:()=>c.setState((o)=>({say:!o.say,sayL:true,...(o.say?{}:c.sayClears||{})}))};};
@@ -164,7 +162,7 @@ class Component extends Page {
     return {words:w.map((t)=>{const d=Math.max(50,(t.length+1)*per),s={animation:nm+' '+Math.round(d*1.35)+'ms linear '+Math.round(at)+'ms backwards'};at+=d+(/[.!?:;]["”»“’]?$/.test(t)?150:/,$/.test(t)?80:0);return {t:t+' ',s};}),end:at};
   }
   save(){
-    const s=this.state,f=s.f,b=seek(f.b),err=(m)=>this.setState({f:{...f,err:m}});if(!f.t.trim())return err('Write the passage first.');if(b===-1)return err('Choose a book from the library.');
+    const s=this.state,f=s.f,b=f.b,err=(m)=>this.setState({f:{...f,err:m}});if(!f.t.trim())return err('Write the passage first.');if(b===null)return err('Choose the book from the list.');
     const x={id:f.id||Lib.uid('quote'),b,t:f.t.trim(),p:f.p.trim(),n:f.n.trim(),th:list(f.th)};this.setState((o)=>({Q:f.id?o.Q.map((y)=>y.id===f.id?x:y):[x].concat(o.Q),q:'',theme:''}));this.open(x.id);
   }
   renderVals(){
@@ -184,10 +182,10 @@ class Component extends Page {
         choose:()=>this.setState({ch:{t,set:s.Q.filter((y)=>y.th.includes(t)).map((y)=>y.id)},tp:false,form:false,theme:'',q:'',dr:{},sure:''}),dropWord:s.sure===t?'Yes, remove':'Remove',drop:()=>n&&s.sure!==t?this.setState({sure:t}):swap(t,'')};})};
     return {keys:this.keys,wall:this.wall,sheet:this.sheet,formRef:this.formRef,pageRef:this.pageRef,q:s.q,onQ:(e)=>this.setState({q:e.target.value,theme:''}),theme:s.theme,
       tp,pickSay:ch?'Touch the quotes that belong to '+ch.t+'. '+(ch.set.length?num(ch.set.length,'quote').replace(/^./,(c)=>c.toUpperCase()):'None')+' chosen.':'',pickStop:()=>this.setState({ch:null}),pickDone:()=>this.setState((o)=>({Q:o.Q.map((y)=>{const has=y.th.includes(ch.t),want=ch.set.includes(y.id);return has===want?y:{...y,th:want?y.th.concat(ch.t):y.th.filter((t)=>t!==ch.t)};}),ex:o.ex.includes(ch.t)?o.ex:o.ex.concat(ch.t),ch:null,theme:ch.set.length?ch.t:''})),
-      say:{...choices(this,[row('Follow',[{t:'Every theme',on:!s.theme,go:()=>this.setState({theme:'',q:''})}].concat(Object.keys(count).sort((a,b)=>count[b]-count[a]||a.localeCompare(b)).map((t)=>({t,n:String(count[t]),on:s.theme===t,go:pickT(t)}))))]),word:s.theme||'Themes',fs:s.theme?'italic':'normal',label:'Follow a theme'+(s.theme?': '+s.theme:''),on:!!s.say||s.tp,...(s.tp?{flip:tp.flip}:{})},all:s.form?LINES:[],
-      add:()=>{this.setState({form:true,tp:false,ch:null,f:BLANK()});this.rise();},edit:()=>this.setState({form:true,f:{id:x.id,t:x.t,b:line(x.b),p:x.p,n:x.n,th:x.th.join(', '),err:'',sure:false}}),
+      say:{...choices(this,[row('Follow',[{t:'Every theme',on:!s.theme,go:()=>this.setState({theme:'',q:''})}].concat(Object.keys(count).sort((a,b)=>count[b]-count[a]||a.localeCompare(b)).map((t)=>({t,n:String(count[t]),on:s.theme===t,go:pickT(t)}))))]),word:s.theme||'Themes',fs:s.theme?'italic':'normal',label:'Follow a theme'+(s.theme?': '+s.theme:''),on:!!s.say||s.tp,...(s.tp?{flip:tp.flip}:{})},
+      add:()=>{this.setState({form:true,tp:false,ch:null,f:BLANK()});this.rise();},edit:()=>this.setState({form:true,f:{id:x.id,t:x.t,b:x.b,p:x.p,n:x.n,th:x.th.join(', '),err:'',sure:false}}),
       pad:narrow?'34px 24px 20px':'64px 84px 40px',formH:s.form?(s.H.form||0)+'px':'0px',formO:s.form?1:0,formV:s.form?'visible':'hidden',pageH:show?(s.H.page?s.H.page+'px':'auto'):'0px',pageO:show?1:0,pageV:show?'visible':'hidden',any:!!x,c,next:()=>this.turn(1),
-      f:{...F,all:all.map((name)=>{const l=list(F.th),on=l.includes(name);return {name,on,flip:()=>this.setState((o)=>({f:{...o.f,th:(on?l.filter((t)=>t!==name):l.concat(name)).join(', ')}}))};}),onT:set('t'),onB:set('b'),onP:set('p'),onN:set('n'),onTh:set('th'),editing:!!F.id,cancel:()=>this.setState({form:false}),delWord:F.sure?'Delete it for good':'Delete',del:()=>F.sure?this.setState((o)=>{const Q=o.Q.filter((y)=>y.id!==F.id);return {Q,cur:Q[0]?Q[0].id:'',form:false};}):this.setState({f:{...F,sure:true}})},
+      f:{...F,all:all.map((name)=>{const l=list(F.th),on=l.includes(name);return {name,on,flip:()=>this.setState((o)=>({f:{...o.f,th:(on?l.filter((t)=>t!==name):l.concat(name)).join(', ')}}))};}),onT:set('t'),onB:(b)=>this.setState((o)=>({f:{...o.f,b,err:''}})),lately:s.form?[...new Set(s.Q.map((y)=>y.b))].slice(0,4):[],onP:set('p'),onN:set('n'),onTh:set('th'),editing:!!F.id,cancel:()=>this.setState({form:false}),delWord:F.sure?'Delete it for good':'Delete',del:()=>F.sure?this.setState((o)=>{const Q=o.Q.filter((y)=>y.id!==F.id);return {Q,cur:Q[0]?Q[0].id:'',form:false};}):this.setState({f:{...F,sure:true}})},
       save:(e)=>{e.preventDefault();this.save();},head:s.theme||(s.q.trim()?'“'+s.q.trim()+'”':'Every quote'),small:num(l.length,'quote'),filt,clear:()=>this.setState({q:'',theme:''}),
       cols:narrow?1:2,slips:l.map((y)=>{const on=ch?!ch.set.includes(y.id):!!x&&y.id===x.id;return {on:on&&!ch?'true':'false',pr:ch?!on:undefined,lang:LG[bookAt(y.b)[6]]||'en',o:on?.42:1,t:marked(y),m:shortAt(y.b)+(y.p?', page '+y.p:''),pick:()=>{if(ch)return this.setState((o)=>({ch:{...o.ch,set:o.ch.set.includes(y.id)?o.ch.set.filter((i)=>i!==y.id):o.ch.set.concat(y.id)}}));this.open(y.id);this.rise();}};}),none:l.length?'':s.Q.length?'Nothing found.':'No quotes yet.',sheetOn:s.Q.length||s.form?'block':'none'};
   }

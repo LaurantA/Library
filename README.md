@@ -18,6 +18,7 @@ Photographs are made smaller when they are added or restored: 3000 pixels on the
 | `js/core/foundation.js` | Colours, sizes and layout of the volumes, words for numbers |
 | `js/core/places.js` | The places the map knows from the start |
 | `js/core/store.js` | The library itself: reading, saving, and what each page gets and gives back |
+| `js/core/books.js` | The search for a book, used wherever a page asks for one |
 | `js/core/images.js` | Photographs |
 | `js/core/backup.js` | Backup, restore, catalogue as text |
 | `js/core/shell.js` | Pages, first visit, notices |

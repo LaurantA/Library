@@ -96,7 +96,7 @@ const template = String.raw`
     <label style="flex:1 1 100%">Catalogue text, word for word<textarea value="{{ F.c }}" onChange="{{ F.onC }}"></textarea></label>
     <label style="flex:1 1 180px">Language of the catalogue text<input class="wf" value="{{ F.l }}" onChange="{{ F.onL }}"></label>
     <label style="flex:3 1 280px">Threads, separated by commas<input class="wf" value="{{ F.tags }}" onChange="{{ F.onTags }}"></label>
-    <fieldset><legend>Books on your shelves that belong to it</legend><sc-for list="{{ F.books }}" as="b"><button type="button" class="pk" onClick="{{ b.drop }}" aria-label="{{ b.label }}">{{ b.t }} ×</button></sc-for><input class="wf" list="titles" value="{{ F.bq }}" onChange="{{ F.onBq }}" aria-label="Find a book" placeholder="Find a book" style="max-width:420px"></fieldset>
+    <fieldset><legend>Books on your shelves that belong to it</legend><sc-for list="{{ F.books }}" as="b"><button type="button" class="pk" onClick="{{ b.drop }}" aria-label="{{ b.label }}">{{ b.t }} ×</button></sc-for><book-field label="Find a book" value="" onPick="{{ F.onBook }}" many="{{ F.yes }}" without="{{ F.bookIds }}" shelves="{{ F.yes }}" fresh="{{ F.t0 }}"></book-field></fieldset>
     <p role="status" style="flex:1 1 100%; margin:0">{{ F.err }}</p>
     <div style="flex:1 1 100%; display:flex; flex-wrap:wrap; gap:0 26px; font-style:normal"><button type="submit" class="tx">{{ F.word }}</button><button type="button" class="tx" onClick="{{ F.cancel }}">Cancel</button><sc-if value="{{ F.del }}"><button type="button" class="tx" onClick="{{ F.del }}">{{ F.delWord }}</button></sc-if></div>
   </div>
@@ -173,7 +173,7 @@ const template = String.raw`
     <label style="flex:1 1 100%">Catalogue text, word for word<textarea value="{{ F.c }}" onChange="{{ F.onC }}"></textarea></label>
     <label style="flex:1 1 180px">Language of the catalogue text<input class="wf" value="{{ F.l }}" onChange="{{ F.onL }}"></label>
     <label style="flex:3 1 280px">Threads, separated by commas<input class="wf" value="{{ F.tags }}" onChange="{{ F.onTags }}"></label>
-    <fieldset><legend>Books on your shelves that belong to it</legend><sc-for list="{{ F.books }}" as="b"><button type="button" class="pk" onClick="{{ b.drop }}" aria-label="{{ b.label }}">{{ b.t }} ×</button></sc-for><input class="wf" list="titles" value="{{ F.bq }}" onChange="{{ F.onBq }}" aria-label="Find a book" placeholder="Find a book" style="max-width:420px"></fieldset>
+    <fieldset><legend>Books on your shelves that belong to it</legend><sc-for list="{{ F.books }}" as="b"><button type="button" class="pk" onClick="{{ b.drop }}" aria-label="{{ b.label }}">{{ b.t }} ×</button></sc-for><book-field label="Find a book" value="" onPick="{{ F.onBook }}" many="{{ F.yes }}" without="{{ F.bookIds }}" shelves="{{ F.yes }}" fresh="{{ F.t0 }}"></book-field></fieldset>
     <p role="status" style="flex:1 1 100%; margin:0">{{ F.err }}</p>
     <div style="flex:1 1 100%; display:flex; flex-wrap:wrap; gap:0 26px; font-style:normal"><button type="submit" class="tx">{{ F.word }}</button><button type="button" class="tx" onClick="{{ F.cancel }}">Cancel</button><sc-if value="{{ F.del }}"><button type="button" class="tx" onClick="{{ F.del }}">{{ F.delWord }}</button></sc-if></div>
   </div>
@@ -223,7 +223,6 @@ const template = String.raw`
 </form>
 </sc-if></div></div>
     </div>
-    <datalist id="titles"><sc-for list="{{ titles }}" as="o"><option value="{{ o }}"></option></sc-for></datalist>
   </main>
   <sc-if value="{{ said }}"><div role="status" style="position:fixed; left:50%; bottom:22px; translate:-50% 0; z-index:9; max-width:calc(100vw - 32px); box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:0 24px; padding:4px 26px; border-radius:26px; background:#e5e1d9; box-shadow:0 12px 26px -6px rgba(78,66,52,.5),0 1px 2px rgba(78,66,52,.25)"><span>{{ said }}</span><sc-if value="{{ undo }}"><button type="button" class="tx" onClick="{{ undo }}">Undo</button></sc-if></div></sc-if>
 </div>
@@ -295,7 +294,7 @@ class Component extends Page {
   }
   say(said,back){clearTimeout(this.t);this.setState({said,back:back||null});this.t=setTimeout(()=>this.setState({said:'',back:null}),back?9000:4200);}
   // The form holds a copy of the piece; nothing changes until it is saved.
-  write(o){const r=o?o.r:{};this.setState((s)=>({...this.quiet,open:o?o.id:null,ed:o?o.id:'new',d:{...Object.fromEntries(FIELDS.map(([k])=>[k,r[k]||''])),kind:r.kind||'Print',t:o?o.t:'',cm:o?String(o.cw):'',g:o?o.g:s.G.length?s.G[0].id:'',gn:'',e:o?o.e:'',c:o?o.c:'',l:o?o.l:'',tags:o?o.tags.join(', '):'',books:o?o.books:[],bq:'',trim:-1,pics:o?[{i:o.i,src:o.src,th:o.th,w:o.w,h:o.h,x:o.x}].concat(o.more).filter((p)=>p.i):[]}}));}
+  write(o){const r=o?o.r:{};this.setState((s)=>({...this.quiet,open:o?o.id:null,ed:o?o.id:'new',d:{...Object.fromEntries(FIELDS.map(([k])=>[k,r[k]||''])),kind:r.kind||'Print',t:o?o.t:'',cm:o?String(o.cw):'',g:o?o.g:s.G.length?s.G[0].id:'',gn:'',e:o?o.e:'',c:o?o.c:'',l:o?o.l:'',tags:o?o.tags.join(', '):'',books:o?o.books:[],trim:-1,pics:o?[{i:o.i,src:o.src,th:o.th,w:o.w,h:o.h,x:o.x}].concat(o.more).filter((p)=>p.i):[]}}));}
   keep(e){
     e.preventDefault();const s=this.state,d=s.d,t=d.t.trim();if(!t){this.setState({err:'A piece needs a title.'});return;}if(d.g==='+'&&!d.gn.trim()){this.setState({err:'The new ensemble needs a name.'});return;}
     let G=s.G,g=d.g;if(g==='+'){g=Lib.uid('ens');G=G.concat({id:g,t:d.gn.trim(),s:'',e:'',c:'',cl:''});}
@@ -345,7 +344,7 @@ class Component extends Page {
       pics:d.pics.map((p,i)=>({src:p.th,on:i===ti,trim:()=>put({trim:i===ti?-1:i}),alt:'Photo '+(i+1),first:i?()=>put({trim:-1,pics:[p].concat(d.pics.filter((x)=>x!==p))}):null,drop:()=>put({trim:-1,pics:d.pics.filter((x)=>x!==p)})})),
       groups:s.G.map((g)=>({id:g.id,name:g.t})).concat({id:'',name:'On its own'},{id:'+',name:'A new ensemble'}),isNew:d.g==='+',fields:FIELDS.map(([k,name,w])=>({n:name,w,v:d[k],on:set(k),ph:''})),
       onT:set('t'),onKind:set('kind'),onG:set('g'),onGn:set('gn'),onE:set('e'),onC:set('c'),onL:set('l'),onTags:set('tags'),
-      onBq:(e)=>{const v=e.target.value,i=TITLES.findIndex((x)=>x[0]+', '+x[1]===v);put(i<0?{bq:v}:{bq:'',books:[...new Set(d.books.concat(i))]});},books:d.books.map((i)=>({t:TITLES[i][0],label:'Let go of '+TITLES[i][0],drop:()=>put({books:d.books.filter((x)=>x!==i)})})),
+      yes:true,t0:s.ed,bookIds:d.books,onBook:(i)=>put({books:[...new Set(d.books.concat(i))]}),books:d.books.map((i)=>({t:TITLES[i][0],label:'Let go of '+TITLES[i][0],drop:()=>put({books:d.books.filter((x)=>x!==i)})})),
       word:s.ed==='new'?'Place it in the Cabinet':'Save the piece',delWord:s.sure?'Yes, delete it':'Delete the piece',del:s.ed==='new'?null:()=>s.sure?this.drop({O:s.O.filter((o)=>o.id!==s.ed)},d.t+' is deleted.'):this.setState({sure:true})}:{};
     const N=n?{...n,save:(e)=>this.keepE(e),cancel:()=>this.setState({...this.quiet,open:null}),err:s.err,onT:setN('t'),onS:setN('s'),onE:setN('e'),onC:setN('c'),onL:setN('l'),some:n.order.length>1,
       order:n.order.map((id,i)=>{const o=s.O.find((x)=>x.id===id);return {src:o.th,t:o.t+(o.r.number?', '+o.r.number:''),label:'Move '+o.t+' up',up:i?()=>{const l=n.order.slice();l[i]=l[i-1];l[i-1]=id;putN({order:l});}:null};}),
@@ -354,7 +353,7 @@ class Component extends Page {
     const adding=s.ed==='new',ensOn=s.en==='new',ease=' cubic-bezier(.16,1,.3,1) ';
     const shared=Object.keys(count).filter((t)=>count[t]>1||t===s.thread).sort((a,b)=>count[b]-count[a]||a.localeCompare(b));
     return {keys:this.keys,wall:this.wall,q:s.q,onQ:(e)=>this.setState({q:e.target.value,thread:''}),say:{...choices(this,[row('Follow',[{t:'Every piece',on:!s.thread,go:()=>this.setState({thread:''})}].concat(shared.map((t)=>({t,n:String(count[t]),on:s.thread===t,go:()=>this.setState({thread:t,q:''})}))))]),word:s.thread||'Threads',fs:s.thread?'italic':'normal',label:'Follow a thread'+(s.thread?': '+s.thread:'')},close:()=>this.setState({open:null}),
-      F,N,titles:TITLES.map((x)=>x[0]+', '+x[1]),said:s.said,undo:s.back?()=>{this.setState({...s.back,said:'',back:null});}:null,newEns:()=>this.writeE(null),ensOn,ensRef:this.watch('ens'),ensH:ensOn?(s.H.ens||0)+'px':'0px',ensO:ensOn?1:0,ensV:ensOn?'visible':'hidden',
+      F,N,said:s.said,undo:s.back?()=>{this.setState({...s.back,said:'',back:null});}:null,newEns:()=>this.writeE(null),ensOn,ensRef:this.watch('ens'),ensH:ensOn?(s.H.ens||0)+'px':'0px',ensO:ensOn?1:0,ensV:ensOn?'visible':'hidden',
       adding,addRef:this.watch('add'),addH:adding?(s.H.add||0)+'px':'0px',addO:adding?1:0,addV:adding?'visible':'hidden',addOpen:()=>adding?quit():this.write(null),
       groups:this.sets().map((g,gi)=>{
         const L=this.lay(g.l),ek='e:'+g.id,eo=s.open===ek,ing=s.en===g.id&&!!g.id,holds=(r)=>!!r&&r.some((o)=>o.id===s.open);

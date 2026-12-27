@@ -5,6 +5,7 @@
 //   {{ name.part }}                     a value, in text or in an attribute
 //   <sc-if value="{{ x }}">…</sc-if>    shown only when x is set
 //   <sc-for list="{{ xs }}" as="x">…    once for every x
+// <book-field …> is the search for a book, from books.js.
 // Events are written as in React: onClick="{{ save }}".
 (function () {
   const VOID = /^(img|input|br|hr|meta|link)$/, NAMES = { class: 'className', for: 'htmlFor', tabindex: 'tabIndex', inputmode: 'inputMode', readonly: 'readOnly', autocomplete: 'autoComplete' };
@@ -49,7 +50,7 @@
       if (k === 'style' && raw !== true) { const one = /^\{\{[^}]*\}\}$/.test(raw.trim()); if (one) at.push(['style', value(raw.trim()), true]); else if (!raw.includes('{{')) pure.style = css(plain(raw)); else at.push(['style', text(parts(raw)), true]); return; }
       const f = value(raw); if (raw === true || !String(raw).includes('{{')) pure[name] = f(); else at.push([name, f]);
     });
-    return (v) => { const p = { ...pure }; at.forEach(([k, f, st]) => { const x = f(v); if (st) p.style = typeof x === 'string' ? css(x) : x; else if (x !== undefined && x !== null) p[k] = x; }); return h(n.tag, p, ...(kids.length ? kids.map((k) => k(v)).map((x) => (Array.isArray(x) ? h(React.Fragment, null, ...x) : x)) : [])); };
+    return (v) => { const p = { ...pure }; at.forEach(([k, f, st]) => { const x = f(v); if (st) p.style = typeof x === 'string' ? css(x) : x; else if (x !== undefined && x !== null) p[k] = x; }); return h(n.tag === 'book-field' ? window.BookField : n.tag, p, ...(kids.length ? kids.map((k) => k(v)).map((x) => (Array.isArray(x) ? h(React.Fragment, null, ...x) : x)) : [])); };
   }
   // The base of every page.
   window.Page = class extends React.Component {
