@@ -1,39 +1,50 @@
-// The shell: knows which modules exist, which one is open (from the URL hash, e.g. #library),
-// and mounts it. Each module registers itself:
-//
-//   B.registerModule({ id: "journal", name: "Journal", order: 20, Component: JournalComponent });
-//
-// Every module component receives the props { modules, active, go } so it can draw the module
-// switcher in its own header. While only the Library exists, the page looks exactly as before.
-window.B = window.B || {};
+// The frame around the pages: which page is open (from the address, #/map), the first visit, and the notes at the foot of the screen.
 (function () {
-  const { React, html } = B.ui;
-  const registry = [];
-  B.registerModule = (m) => { registry.push(m); registry.sort((a, b) => (a.order || 0) - (b.order || 0)); };
+  const h = React.createElement, made = {}; let app = null;
+  const PAGES = ['shelves', 'map', 'quotes', 'journal', 'cabinet', 'figures'], TITLES = { shelves: 'Shelves', map: 'Map', quotes: 'Quotes', journal: 'Journal', cabinet: 'Cabinet', figures: 'Figures' };
+  // Each page is made afresh when it is opened, from the library as it then is.
+  window.Pages = { define: (id, page) => { made[id] = page; } };
+  const make = (id) => { const p = made[id], C = p.make(); C.template = p.template; C.view = p.view; C.keeps = p.keeps; C.save = p.save; C.of = p; return C; };
+  // Saving happens here for every page: when something the page keeps has changed, it goes into the library.
+  Page.prototype.componentDidUpdate = function (pp, ps) { const C = this.constructor; if (!C.of.view && C.view) C.of.view = C.view; if (C.keeps && C.keeps.some((k) => ps[k] !== this.state[k])) { if (C.save(this.state)) this.forceUpdate(); } };
+  const route = () => { const m = /^#\/(\w+)/.exec(location.hash); return m && PAGES.includes(m[1]) ? m[1] : 'shelves'; };
+  const num_ = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), when = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  const bar = { position: 'fixed', left: '50%', bottom: '22px', translate: '-50% 0', zIndex: 40, width: 'max-content', maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0 24px', padding: '6px 26px', borderRadius: '24px', background: '#e5e1d9', boxShadow: '0 12px 26px -6px rgba(78,66,52,.5),0 1px 2px rgba(78,66,52,.25)' };
 
-  const current = () => {
-    const id = (location.hash || "").replace(/^#\/?/, "").split("/")[0];
-    return registry.find((m) => m.id === id) || registry[0];
-  };
-
-  class Shell extends React.Component {
-    constructor(props) {
-      super(props);
-      this.state = { active: current().id };
-      this.onHash = () => this.setState({ active: current().id });
-      this.go = (id) => { location.hash = "#" + id; };
-    }
-    componentDidMount() { window.addEventListener("hashchange", this.onHash); }
-    componentWillUnmount() { window.removeEventListener("hashchange", this.onHash); }
+  // Should a page ever stumble, this stands in its place, so that nobody is left with an empty screen.
+  class Guard extends React.Component {
+    constructor(p) { super(p); this.state = { bad: false }; }
+    static getDerivedStateFromError() { return { bad: true }; }
     render() {
-      const mod = registry.find((m) => m.id === this.state.active) || registry[0];
-      return html`<div className="host"><${mod.Component} key=${mod.id} modules=${registry} active=${mod.id} go=${this.go} /></div>`;
+      if (!this.state.bad) return this.props.children;
+      return h('div', { className: 'pg first' }, h('div', { className: 'sheet' }, h('h1', null, 'This page did not open.'), h('p', null, 'Your library is still here, in this browser. Open the page again, or keep a backup first.'),
+        h('div', { className: 'rail' }, h('button', { type: 'button', className: 'key add', onClick: () => location.reload() }, 'Open it again'), h('button', { type: 'button', className: 'key', onClick: () => { location.hash = '#/shelves'; location.reload(); } }, 'Go to the shelves'), h('button', { type: 'button', className: 'key', onClick: () => Backup.save() }, 'Back up to Files'))));
     }
   }
 
-  B.start = async function () {
-    await B.store.load();
-    B.requestPersistence();
-    ReactDOM.createRoot(document.getElementById("app")).render(html`<${Shell} />`);
-  };
+  class Shell extends React.Component {
+    constructor(p) { super(p); app = this; this.state = { page: route(), n: 0, note: '', ask: null, busy: '' }; this.C = Lib.doc ? make(this.state.page) : null;
+      this.go = () => { const page = route(); if (page === this.state.page) return; if (Lib.doc) Lib.lay(); this.C = Lib.doc ? make(page) : null; this.setState((s) => ({ page, n: s.n + 1 }), () => scrollTo(0, 0)); };
+      this.other = (e) => { if (e.key === 'laurants-library' && e.newValue) this.again(); }; }
+    componentDidMount() { addEventListener('hashchange', this.go); addEventListener('storage', this.other); document.title = 'Library'; }
+    componentDidUpdate() { document.title = Lib.doc ? TITLES[this.state.page] + ', Library' : 'Library'; }
+    // Another window changed the library, or a backup was opened: everything is read anew.
+    again() { Lib.load(); this.C = make(this.state.page); this.setState((s) => ({ n: s.n + 1 })); }
+    say(note) { clearTimeout(this.t); this.setState({ note }); this.t = setTimeout(() => this.setState({ note: '' }), 6000); }
+    async open(file) { if (!file) return; this.setState({ busy: 'Opening the backup…', ask: null, note: '' }); try { const b = await Backup.read(file); this.setState({ busy: '' }); if (Lib.doc && Lib.doc.volumes.length) this.setState({ ask: b }); else await this.take(b); } catch (e) { this.setState({ busy: '' }); this.say(e.message || 'That did not work.'); } }
+    async take(b) { this.setState({ ask: null, busy: b.count ? 'Placing the photographs…' : 'Placing the books…' }); try { await Backup.apply(b, (i, n) => this.setState({ busy: 'Placing the photographs, ' + i + ' of ' + n + '…' })); this.setState({ busy: '' }); this.again(); this.say(num_(Lib.doc.volumes.length, 'book') + ' and ' + num_(b.count, 'photograph') + ' are in place.'); } catch (e) { console.error(e); this.setState({ busy: '' }); this.say('Nothing was changed. ' + (e.message || '')); } }
+    first() {
+      const old = Backup.earlier(), B_ = (t, f, main) => h('button', { type: 'button', className: 'key' + (main ? ' add' : ''), onClick: f }, t);
+      return h('div', { className: 'pg first' }, h('div', { className: 'sheet' }, h('h1', null, 'The shelves are still empty.'), h('p', null, 'Open your last backup, and every book, quote and print takes its place. Everything stays in this browser and in the backups you keep.'),
+        h('div', { className: 'rail' }, B_('Open a backup', async () => this.open(await Backup.choose()), true), old && B_('Bring over the ' + old.books.length + ' books already in this browser', async () => { this.setState({ busy: 'Bringing the library over…' }); try { const b = await Backup.fromEarlier(); await this.take(b); } catch (e) { this.setState({ busy: '' }); this.say(e.message); } }), B_('Begin with empty shelves', () => { Lib.empty(); this.again(); }))));
+    }
+    render() {
+      const s = this.state, C = this.C, p = made[s.page], tx = (t, f) => h('button', { type: 'button', className: 'tx', onClick: f }, t);
+      return h(React.Fragment, null, h('style', { key: 'css-' + s.page, dangerouslySetInnerHTML: { __html: C ? p.css : '' } }), C ? h(Guard, { key: s.page + s.n }, h(C)) : this.first(),
+        s.ask ? h('div', { className: 'pg', role: 'alertdialog', style: bar }, h('span', { style: { maxWidth: '52ch', padding: '8px 0' } }, 'This backup' + (s.ask.when ? ' of ' + when(s.ask.when) : '') + ' holds ' + num_(s.ask.data.volumes.length, 'book') + ', ' + num_((s.ask.data.quotes || []).length, 'quote') + ' and ' + num_(s.ask.count, 'photograph') + '. It takes the place of everything here' + (Lib.meta.dirty ? ', and ' + num_(Lib.meta.dirty, 'change') + ' not yet backed up would be lost' : '') + '.'), tx('Replace the library', () => this.take(s.ask)), tx('Keep what is here', () => this.setState({ ask: null })))
+          : s.busy || s.note ? h('div', { className: 'pg', role: 'status', style: { ...bar, minHeight: '50px' } }, s.busy || s.note) : null);
+    }
+  }
+  window.App = { open: async () => app.open(await Backup.choose()), say: (t) => app.say(t), refresh: () => app.C && app.setState({}),
+    async start() { Lib.load(); Lib.tell = (t) => app && app.say(t); await Images.start(); if (Lib.doc) Images.tidy(Lib.usedImages()).catch(() => {}); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); ReactDOM.createRoot(document.getElementById('app')).render(h(Shell)); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } };
 })();

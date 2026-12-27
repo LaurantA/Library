@@ -1,5 +1,5 @@
 # Personal backups must never be published
-bibliotheca-*.json
-bibliotheca-*.zip
+bibliotheca*.json
 *.zip
+media/
 .DS_Store

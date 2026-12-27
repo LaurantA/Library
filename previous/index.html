@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library — Laurant Ajvazi</title>
+<link rel="stylesheet" href="css/classical.css">
+<link rel="stylesheet" href="css/library.css">
+<link rel="stylesheet" href="css/cabinet.css">
+<link rel="stylesheet" href="css/studia.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/atlas.css">
+<link rel="stylesheet" href="css/journal.css">
+<link rel="stylesheet" href="css/biblia.css">
+<style>html, body { height: 100%; margin: 0; } #app, #app > .host { height: 100%; }</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- Libraries (local copies, no internet needed) -->
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="vendor/htm.umd.js"></script>
+<script src="vendor/fflate.umd.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+
+<!-- Core: UI helpers, storage, backup, shell -->
+<script src="js/core/ui.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/backup.js"></script>
+<script src="js/core/shell.js"></script>
+<script src="js/core/chrome.js"></script>
+<script src="assets/europe-map.js"></script>
+
+<!-- Modules -->
+<script src="js/library/library-view.js"></script>
+<script src="js/library/library.js"></script>
+<script src="js/journal/journal.js"></script>
+<script src="js/cabinet/cabinet.js"></script>
+<script src="js/studia/curriculum.js"></script>
+<script src="js/studia/studia.js"></script>
+<script src="assets/gazetteer.js"></script>
+<script src="js/atlas/atlas.js"></script>
+<script src="js/biblia/canon.js"></script>
+<script src="js/biblia/biblia.js"></script>
+
+<script>B.start();</script>
+</body>
+</html>

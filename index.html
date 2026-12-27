@@ -1,49 +1,36 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Library — Laurant Ajvazi</title>
-<link rel="stylesheet" href="css/classical.css">
-<link rel="stylesheet" href="css/library.css">
-<link rel="stylesheet" href="css/cabinet.css">
-<link rel="stylesheet" href="css/studia.css">
-<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/atlas.css">
-<link rel="stylesheet" href="css/journal.css">
-<link rel="stylesheet" href="css/biblia.css">
-<style>html, body { height: 100%; margin: 0; } #app, #app > .host { height: 100%; }</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta name="theme-color" content="#dcd8d0">
+<meta name="apple-mobile-web-app-title" content="Library">
+<title>Library</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app"></div>
-
-<!-- Libraries (local copies, no internet needed) -->
 <script src="vendor/react.production.min.js"></script>
 <script src="vendor/react-dom.production.min.js"></script>
-<script src="vendor/htm.umd.js"></script>
 <script src="vendor/fflate.umd.js"></script>
-<script src="vendor/leaflet/leaflet.js"></script>
-
-<!-- Core: UI helpers, storage, backup, shell -->
-<script src="js/core/ui.js"></script>
-<script src="js/core/storage.js"></script>
+<script src="js/core/template.js"></script>
+<script src="js/core/places.js"></script>
+<script src="js/core/foundation.js"></script>
+<script src="js/core/store.js"></script>
+<script src="js/core/images.js"></script>
 <script src="js/core/backup.js"></script>
 <script src="js/core/shell.js"></script>
-<script src="js/core/chrome.js"></script>
-<script src="assets/europe-map.js"></script>
-
-<!-- Modules -->
-<script src="js/library/library-view.js"></script>
-<script src="js/library/library.js"></script>
-<script src="js/journal/journal.js"></script>
-<script src="js/cabinet/cabinet.js"></script>
-<script src="js/studia/curriculum.js"></script>
-<script src="js/studia/studia.js"></script>
-<script src="assets/gazetteer.js"></script>
-<script src="js/atlas/atlas.js"></script>
-<script src="js/biblia/canon.js"></script>
-<script src="js/biblia/biblia.js"></script>
-
-<script>B.start();</script>
+<script src="js/pages/shelves.js"></script>
+<script src="js/pages/map.js"></script>
+<script src="js/pages/quotes.js"></script>
+<script src="js/pages/journal.js"></script>
+<script src="js/pages/cabinet.js"></script>
+<script src="js/pages/figures.js"></script>
+<script>App.start();</script>
 </body>
 </html>
