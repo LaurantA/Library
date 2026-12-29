@@ -159,11 +159,8 @@ class Component extends Page {
   }
   hits(i){const s=this.state,b=B[i],q=s.q.trim().toLowerCase(),p=s.at[i]>=0?s.PL[s.at[i]][0]:'';return (!s.age||String(b[3])===s.age)&&(!q||(b[2]+' '+b[1]+' '+p).toLowerCase().includes(q));}
   show(id){
-    if(id===this.state.open){this.setState({open:null});return;}
-    this.setState((s)=>({open:id,last:id,turn:s.turn+1,adding:false,pick:null,rn:null}));
-    const el=this.mapEl;if(!el)return;cancelAnimationFrame(this.raf);
-    const y0=el.getBoundingClientRect().top,goal=Math.max(60-el.offsetHeight*.72,Math.min(y0,innerHeight-el.offsetHeight-460)),T=matchMedia('(prefers-reduced-motion: reduce)').matches?1:850,t0=performance.now();
-    const step=(now)=>{const t=Math.min(1,(now-t0)/T),k=1-Math.pow(1-t,4);window.scrollBy(0,el.getBoundingClientRect().top-(y0+(goal-y0)*k));if(t<1)this.raf=requestAnimationFrame(step);};this.raf=requestAnimationFrame(step);
+    const el=this.mapEl;if(id===this.state.open){Glide(this,el,{open:null},(y)=>y);return;}
+    Glide(this,el,(s)=>({open:id,last:id,turn:s.turn+1,adding:false,pick:null,rn:null}),(y)=>Math.max(60-el.offsetHeight*.72,Math.min(y,innerHeight-el.offsetHeight-460)),850);
   }
   zoomTo(z){this.setState({zoom:z,open:null},()=>setTimeout(()=>this.centre(true),30));}
   about(id){

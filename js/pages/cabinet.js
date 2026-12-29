@@ -283,14 +283,10 @@ class Component extends Page {
   // Open a piece: its board holds still under the eye while the case parts, and rises only as far
   // as it must for the whole sheet to be seen.
   show(id,key){
-    const s=this.state;if(id===s.open){this.setState({open:null});return;}
-    key=key||this.find(id);const el=this.rowEl[key],still=matchMedia('(prefers-reduced-motion: reduce)').matches,o=s.O.find((x)=>x.id===id);
+    const s=this.state;if(id===s.open){Glide(this,this.rowEl[this.find(id)],{open:null},(y)=>y);return;}
+    key=key||this.find(id);const el=this.rowEl[key],o=s.O.find((x)=>x.id===id);
     const y0=el?el.getBoundingClientRect().top:0,need=el?el.offsetHeight+(o?this.big(o).h+70:420):0;
-    this.setState((p)=>({open:id,last:{...p.last,[key]:id},turn:p.turn+1,cat:false,lens:null,pic:0,...this.quiet}));
-    if(!el)return;cancelAnimationFrame(this.raf);const far=y0<-80||y0>innerHeight-160,T=still?1:far?1050:780,t0=performance.now(),low=Math.max(70-el.offsetHeight,Math.min(14,innerHeight-need));
-    const step=(now)=>{const t=Math.min(1,(now-t0)/T),k=1-Math.pow(1-t,4),goal=Math.max(low,Math.min(y0,innerHeight-need)),want=y0+(goal-y0)*k;
-      window.scrollBy(0,el.getBoundingClientRect().top-want);if(t<1)this.raf=requestAnimationFrame(step);};
-    this.raf=requestAnimationFrame(step);
+    Glide(this,el,(p)=>({open:id,last:{...p.last,[key]:id},turn:p.turn+1,cat:false,lens:null,pic:0,...this.quiet}),(y)=>Math.max(Math.max(70-el.offsetHeight,Math.min(14,innerHeight-need)),Math.min(y,innerHeight-need)),y0<-80||y0>innerHeight-160?1050:780);
   }
   say(said,back){clearTimeout(this.t);this.setState({said,back:back||null});this.t=setTimeout(()=>this.setState({said:'',back:null}),back?9000:4200);}
   // The form holds a copy of the piece; nothing changes until it is saved.

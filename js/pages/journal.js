@@ -112,7 +112,7 @@ const template = String.raw`
       </div>
     </sc-for>
 
-    <section ref="{{ page }}" aria-label="Entries" style="margin-top:44px; background:#e5e1d9; border-radius:3px; box-shadow:-9px -10px 24px rgba(255,255,255,.75),14px 18px 38px -4px rgba(98,86,70,.34),0 1px 1px rgba(98,86,70,.16); padding:{{ sheetPad }}">
+    <section ref="{{ page }}" data-whole="" aria-label="Entries" style="margin-top:44px; background:#e5e1d9; border-radius:3px; box-shadow:-9px -10px 24px rgba(255,255,255,.75),14px 18px 38px -4px rgba(98,86,70,.34),0 1px 1px rgba(98,86,70,.16); padding:{{ sheetPad }}">
       <div class="gap" style="height:{{ formH }}">
         <div ref="{{ formRef }}" class="in" style="opacity:{{ formO }}; visibility:{{ formV }}">
           <form onSubmit="{{ save }}" style="display:flex; flex-wrap:wrap; gap:18px 0; padding-bottom:40px; margin-bottom:36px; border-bottom:1px solid #bdb6aa">
@@ -196,9 +196,8 @@ class Component extends Page {
     const step=(now)=>{const t=Math.min(1,(now-t0)/T),k=1-Math.pow(1-t,4),want=y0+(goal(y0)-y0)*k;window.scrollBy(0,el.getBoundingClientRect().top-want);if(t<1)this.raf=requestAnimationFrame(step);};this.raf=requestAnimationFrame(step);}
   // Open a book: the case parts beneath it, and the page below keeps only what was written about it.
   show(id,key){
-    const s=this.state;if(id===s.open){this.setState((p)=>({open:null,only:null,pageTurn:p.pageTurn+1}));return;}
-    const el=this.rowEl[key];this.setState((p)=>({open:id,only:id,last:{...p.last,[key]:id},turn:p.turn+1,pageTurn:p.pageTurn+1,starting:false,q:''}));
-    if(el)this.glide(el,(y0)=>Math.max(14,Math.min(y0,innerHeight-el.offsetHeight-300)));
+    const s=this.state;if(id===s.open){Glide(this,this.rowEl[key]||this.wallEl,(p)=>({open:null,only:null,pageTurn:p.pageTurn+1}),(y)=>y);return;}
+    const el=this.rowEl[key];Glide(this,el,(p)=>({open:id,only:id,last:{...p.last,[key]:id},turn:p.turn+1,pageTurn:p.pageTurn+1,starting:false,q:''}),(y)=>Math.max(14,Math.min(y,innerHeight-el.offsetHeight-300)));
   }
   write(e){
     const f=e&&e.id?{id:e.id,date:e.date,book:e.b,pages:e.pages,text:e.text,tags:e.tags.join(', '),quotes:e.quotes.map((x)=>({...x,themes:x.themes.join(', ')})),err:'',sure:false}:{...BLANK(),book:e&&e.b!==undefined?e.b:null};

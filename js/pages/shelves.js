@@ -303,14 +303,10 @@ class Component extends Page {
   // Open a book: the shelf it stands on holds still under the eye while the others glide apart.
   show(id,key){
     const s=this.state;if(s.choose){this.setState((o)=>{const set=new Set(o.choose.set);if(typeof id==='number')set.has(id)?set.delete(id):set.add(id);return {choose:{...o.choose,set}};});return;}
-    if(id===s.open&&(!key||!s.at||key===s.at)){this.setState({open:null,ed:null,qf:null,lf:null});return;}
-    key=key||this.find(id);const el=this.rowEl[key],still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const y0=el?el.getBoundingClientRect().top:0;
-    this.setState((o)=>({open:id,at:key,last:{...o.last,[key]:id},turn:o.turn+1,qi:0,pen:0,out:false,adding:false,ed:null,qf:null,lf:null}));
-    if(!el)return;cancelAnimationFrame(this.raf);const far=y0<-80||y0>innerHeight-160,T=still?1:far?1050:780,t0=performance.now();
-    const step=(now)=>{const t=Math.min(1,(now-t0)/T),k=1-Math.pow(1-t,4),inner=this.innerEl[key],need=el.offsetHeight+(inner?inner.offsetHeight:0)+24,goal=Math.max(14,Math.min(y0,innerHeight-need)),want=y0+(goal-y0)*k;
-      window.scrollBy(0,el.getBoundingClientRect().top-want);if(t<1)this.raf=requestAnimationFrame(step);};
-    this.raf=requestAnimationFrame(step);
+    if(id===s.open&&(!key||!s.at||key===s.at)){Glide(this,this.rowEl[s.at],{open:null,ed:null,qf:null,lf:null},(y)=>y);return;}
+    key=key||this.find(id);const el=this.rowEl[key],y0=el?el.getBoundingClientRect().top:0;
+    Glide(this,el,(o)=>({open:id,at:key,last:{...o.last,[key]:id},turn:o.turn+1,qi:0,pen:0,out:false,adding:false,ed:null,qf:null,lf:null}),
+      (y)=>{const inner=this.innerEl[key];return Math.max(14,Math.min(y,innerHeight-el.offsetHeight-(inner?inner.offsetHeight:0)-24));},y0<-80||y0>innerHeight-160?1050:780);
   }
   // The old quote fades, then the next is written: each word is drawn from left to right, one after
   // another at a steady hand, with a short breath at commas and a longer one at full stops.
