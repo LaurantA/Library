@@ -58,3 +58,12 @@ var shorten = () => {
 var ALEX = '#6a6561';
 var bookAt = (i) => (typeof i === 'string' ? (A[+i.slice(1)] ? ['alexandria', A[+i.slice(1)][0], A[+i.slice(1)][1], 0, [], 1, 'EN', '', '', '', '', 0, []] : null) : B[i]);
 var shortAt = (i) => (typeof i === 'string' ? cut(A[+i.slice(1)][1])[0].trim() : SHORT[i]);
+// Quiet colours for the ages, and the one that suits a new age best: close to what lies between its
+// neighbours in time, yet clearly apart from both and from the ages already there.
+var lch=(L,C,h)=>{const a=C*Math.cos(h*Math.PI/180),b=C*Math.sin(h*Math.PI/180),l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+  return '#'+[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s].map((x)=>Math.round(255*Math.min(1,Math.max(0,x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055))).toString(16).padStart(2,'0')).join('');};
+var lab=(c)=>{const [r,g,b]=[1,3,5].map((k)=>{const v=parseInt(c.slice(k,k+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s];};
+var apart=(x,y)=>100*Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]);
+var DYES=[15,42,68,92,118,150,185,215,245,275,310,345].flatMap((h)=>[lch(.665,.034,h),lch(.765,.032,h)]);
+var suits=(o,i)=>{const near=[o[i-1],o[i+1]].filter(Boolean).map((a)=>lab(ageTone(a))),all=o.filter((a,j)=>j!==i).map((a)=>lab(ageTone(a))),mid=[0,1,2].map((k)=>near.reduce((a,x)=>a+x[k],0)/(near.length||1));
+  return DYES.map((c)=>{const x=lab(c);return [c,apart(x,mid)+near.reduce((a,y)=>a+Math.max(0,5.5-apart(x,y))*3,0)+all.reduce((a,y)=>a+Math.max(0,2.2-apart(x,y))*3,0)];}).sort((a,b)=>a[1]-b[1])[0][0];};
