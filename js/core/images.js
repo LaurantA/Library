@@ -17,6 +17,8 @@
     all: () => run('readonly', (s) => s.getAll()),
     async start() { try { (await this.all()).forEach(know); } catch (e) { console.warn(e); } },
     async add(file) { const r = await compact({ id: 'img-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7), name: file.name, blob: file }); await run('readwrite', (s) => { s.put(r); }); return know(r); },
+    // Pictures from another device, which already have their names.
+    async put(list) { const ready = []; for (const r of list) ready.push(await compact(r)); await run('readwrite', (s) => { ready.forEach((r) => s.put(r)); }); ready.forEach(know); },
     // Everything is made ready before the old pictures go, so a failed restore leaves them untouched.
     async replace(list, tell) { const ready = []; for (const r of list) { ready.push(await compact(r)); if (tell) tell(ready.length, list.length); } await run('readwrite', (s) => { s.clear(); ready.forEach((r) => s.put(r)); }); Object.keys(urls).forEach(forget); ready.forEach(know); },
     // Pictures that no piece uses any more are let go after a week.

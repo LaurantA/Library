@@ -33,6 +33,9 @@
       try { localStorage.setItem(KEY, t); } catch (e) { if (this.tell) this.tell('This change could not be saved: the browser has no room left. Make a backup now.'); return false; }
       text = t; if (!quiet) { const now = Date.now(); if (now - last > 5000 || !this.meta.dirty) this.meta.dirty++; last = now; this.noteMeta(); } return true; },
     replace(next, saved) { const old = doc; doc = this.upgrade(JSON.parse(JSON.stringify(next))); try { this.lay(); } catch (e) { doc = old; if (doc) this.lay(); throw e; } if (!this.write(true) && JSON.stringify(doc) !== text) { doc = old; if (doc) this.lay(); throw new Error('The browser has no room for this library.'); } this.meta = { saved: saved || '', dirty: 0 }; this.noteMeta(); },
+    // The library brought together with that of another device: the reckoning of what is in the last backup goes on.
+    adopt(next) { const m = { ...this.meta }; this.replace(next, m.saved); this.meta = { ...m, dirty: m.dirty + 1 }; this.noteMeta(); },
+    stamp: () => text,
     empty() { this.replace({ format: 'bibliotheca-export', version: 1, volumes: [] }, ''); },
     backedUp() { this.meta = { saved: new Date().toISOString(), dirty: 0 }; this.noteMeta(); },
 
